@@ -1,4 +1,4 @@
-package com.documentum.onboarding;
+package com.tools.documentum.onboarding;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
