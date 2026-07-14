@@ -144,6 +144,14 @@ import java.util.*;
 public class ApplicationDefinition{ 
     public String version; 
     
+    public ApplicationInfo application;
+    
+    public CabinetInfo cabinet;
+    
+    public List<FolderDefinition> folders;
+    
+    public List<ACLDefinition> acls;
+    
     public List<GroupDefinition> groups; 
     
     public List<ACLRuleDefinition> aclRules; 
