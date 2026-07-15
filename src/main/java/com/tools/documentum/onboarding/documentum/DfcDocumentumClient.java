@@ -4,12 +4,17 @@ import com.documentum.fc.client.*;
 import com.documentum.fc.common.DfException;
 import com.documentum.fc.common.DfLoginInfo;
 import com.documentum.fc.common.IDfLoginInfo;
+import com.tools.documentum.onboarding.util.ValidationUtils;
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component; 
+import org.springframework.stereotype.Component;
 
-@Component 
+@Component
 public class DfcDocumentumClient implements DocumentumClient {
+
+    private static final Logger log = LoggerFactory.getLogger(DfcDocumentumClient.class);
 
     @Value("${documentum.docbase}")
     private String docbase;
@@ -26,11 +31,10 @@ public class DfcDocumentumClient implements DocumentumClient {
     public void init() throws DfException {
         IDfClient client = DfClient.getLocalClient();
         sessionManager = client.newSessionManager();
-        
+
         IDfLoginInfo loginInfo = new DfLoginInfo();
         loginInfo.setUser(username);
         loginInfo.setPassword(password);
-        
         sessionManager.setIdentity(docbase, loginInfo);
     }
 
@@ -49,30 +53,34 @@ public class DfcDocumentumClient implements DocumentumClient {
         IDfSession session = null;
         try {
             session = getSession();
-            
-            if ("GROUP".equalsIgnoreCase(type)) {
-                String dql = "select group_name from dm_group where group_name = '" + escapeDql(name) + "'";
+
+            if (ValidationUtils.TYPE_GROUP.equalsIgnoreCase(type)) {
+                String dql = "select group_name from dm_group where lower(group_name) = lower('" + escapeDql(name)
+                        + "')";
                 return executeDqlCount(session, dql) > 0;
-            } else if ("ACL".equalsIgnoreCase(type)) {
-                String dql = "select acl_name from dm_acl where acl_name = '" + escapeDql(name) + "'";
+            } else if (ValidationUtils.TYPE_ACL.equalsIgnoreCase(type)) {
+                String dql = "select object_name from dm_acl where lower(object_name) = lower('" + escapeDql(name)
+                        + "')";
                 return executeDqlCount(session, dql) > 0;
-            } else if ("TYPE".equalsIgnoreCase(type)) {
-                String dql = "select name from dmi_type_info where name = '" + escapeDql(name) + "'";
+            } else if (ValidationUtils.TYPE_TYPE.equalsIgnoreCase(type)) {
+                String dql = "select name from dm_type where lower(name) = lower('" + escapeDql(name) + "')";
                 return executeDqlCount(session, dql) > 0;
-            } else if ("PICKLIST".equalsIgnoreCase(type)) {
-                // In Documentum, picklists are often represented by dmi_picklist
-                String dql = "select name from dmi_picklist where name = '" + escapeDql(name) + "'";
+            } else if (ValidationUtils.TYPE_PICKLIST.equalsIgnoreCase(type)) {
+                String dql = "select object_name from dm_registered where lower(object_name) = lower('"
+                        + escapeDql(name) + "')";
                 return executeDqlCount(session, dql) > 0;
-            } else if ("FOLDER".equalsIgnoreCase(type)) {
+            } else if (ValidationUtils.TYPE_FOLDER.equalsIgnoreCase(type)) {
                 IDfFolder folder = session.getFolderByPath(name);
                 return folder != null && !"dm_cabinet".equals(folder.getTypeName());
-            } else if ("CABINET".equalsIgnoreCase(type)) {
+            } else if (ValidationUtils.TYPE_CABINET.equalsIgnoreCase(type)) {
                 IDfFolder folder = session.getFolderByPath(name);
                 return folder != null && "dm_cabinet".equals(folder.getTypeName());
             }
-            
+
         } catch (DfException e) {
-            System.err.println("Error checking existence of " + type + " '" + name + "': " + e.getMessage());
+            log.error("Error checking existence of {} '{}': {}", type, name, e.getMessage(), e);
+            throw new RuntimeException(
+                    "Error checking existence of " + type + " '" + name + "' in Docbase: " + e.getMessage(), e);
         } finally {
             releaseSession(session);
         }
@@ -80,7 +88,8 @@ public class DfcDocumentumClient implements DocumentumClient {
     }
 
     private String escapeDql(String val) {
-        if (val == null) return "";
+        if (val == null)
+            return "";
         return val.replace("'", "''");
     }
 
