@@ -5,6 +5,7 @@ import com.documentum.fc.common.DfException;
 import com.documentum.fc.common.DfLoginInfo;
 import com.documentum.fc.common.IDfLoginInfo;
 import com.tools.documentum.onboarding.util.ValidationUtils;
+import com.documentum.fc.tools.RegistryPasswordUtils;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,7 +35,7 @@ public class DfcDocumentumClient implements DocumentumClient {
 
         IDfLoginInfo loginInfo = new DfLoginInfo();
         loginInfo.setUser(username);
-        loginInfo.setPassword(password);
+        loginInfo.setPassword(RegistryPasswordUtils.decrypt(password));
         sessionManager.setIdentity(docbase, loginInfo);
     }
 

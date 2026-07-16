@@ -31,8 +31,8 @@ public class ValidateControllerTest {
     @Test
     public void testValidateSuccess() throws Exception {
         ValidateResponse mockResponse = new ValidateResponse();
-        mockResponse.isValid = true;
-        mockResponse.applyPlan = Collections.emptyList();
+        mockResponse.valid = true;
+        mockResponse.plan = new ApplicationDefinition();
         mockResponse.errors = Collections.emptyList();
 
         when(validationService.validate(any(ApplicationDefinition.class))).thenReturn(mockResponse);
@@ -43,7 +43,7 @@ public class ValidateControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(validJson))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isValid").value(true));
+                .andExpect(jsonPath("$.valid").value(true));
     }
 
     @Test
@@ -54,7 +54,7 @@ public class ValidateControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isValid").value(false))
+                .andExpect(jsonPath("$.valid").value(false))
                 .andExpect(jsonPath("$.errors[0]").value(org.hamcrest.Matchers.containsString("Invalid JSON format")));
     }
 }

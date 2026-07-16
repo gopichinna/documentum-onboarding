@@ -3,7 +3,6 @@ package com.tools.documentum.onboarding.validator;
 import com.tools.documentum.onboarding.dto.ApplicationDefinition;
 import com.tools.documentum.onboarding.dto.TypeDefinition;
 import com.tools.documentum.onboarding.dto.AttributeDefinition;
-import com.tools.documentum.onboarding.dto.PicklistDefinition;
 import com.tools.documentum.onboarding.documentum.DocumentumClient;
 import com.tools.documentum.onboarding.util.ValidationUtils;
 import org.slf4j.Logger;
@@ -35,15 +34,6 @@ public class TypeValidator implements OnboardingValidator {
         }
 
         Set<String> seenTypes = new HashSet<>();
-        Set<String> definedPicklists = new HashSet<>();
-
-        if (definition.picklists != null) {
-            for (PicklistDefinition pl : definition.picklists) {
-                if (pl.name != null) {
-                    definedPicklists.add(pl.name.toUpperCase());
-                }
-            }
-        }
 
         for (TypeDefinition type : definition.types) {
             if (ValidationUtils.isNullOrEmpty(type.name)) {
@@ -104,11 +94,17 @@ public class TypeValidator implements OnboardingValidator {
 
             // Check attributes
             if (type.attributes != null) {
+                Set<String> seenAttributes = new HashSet<>();
                 for (AttributeDefinition attr : type.attributes) {
                     if (ValidationUtils.isNullOrEmpty(attr.name)) {
                         log.warn("Attribute name in type '{}' is null or empty.", type.name);
                         errors.add("Attribute name in type '" + type.name + "' cannot be null or empty.");
                         continue;
+                    }
+
+                    if (!seenAttributes.add(attr.name.toUpperCase())) {
+                        log.warn("Duplicate attribute name '{}' found in custom type '{}'.", attr.name, type.name);
+                        errors.add("Duplicate attribute name '" + attr.name + "' found in custom type '" + type.name + "'.");
                     }
 
                     // Naming standard: name of the attributes should be lowercase and accept _
@@ -117,18 +113,12 @@ public class TypeValidator implements OnboardingValidator {
                         errors.add(String.format(ValidationUtils.ERROR_NAMING_STANDARDS, "Attribute name", attr.name + "' in type '" + type.name, "lowercase and underscores only"));
                     }
 
-                    // Default mandatory to false if null
+                    // Validate that mandatory is specified as a true or false value
                     if (attr.mandatory == null) {
-                        attr.mandatory = false;
+                        log.warn("Attribute '{}' in type '{}' is missing the mandatory flag.", attr.name, type.name);
+                        errors.add("Attribute '" + attr.name + "' in type '" + type.name + "' must have a mandatory flag specified (true or false).");
                     }
 
-                    // If picklist is referenced, make sure it is defined in the input
-                    if (attr.picklist != null && !attr.picklist.trim().isEmpty()) {
-                        if (!definedPicklists.contains(attr.picklist.toUpperCase())) {
-                            log.warn("Type '{}' references picklist '{}' which is not defined in input.", type.name, attr.picklist);
-                            errors.add("Type '" + type.name + "' references picklist '" + attr.picklist + "' which is not defined in the input.");
-                        }
-                    }
                 }
             }
         }

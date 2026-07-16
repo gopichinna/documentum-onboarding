@@ -41,6 +41,7 @@ public class TypeValidatorTest {
         for (String attrName : attributeNames) {
             AttributeDefinition attr = new AttributeDefinition();
             attr.name = attrName;
+            attr.mandatory = false;
             type.attributes.add(attr);
         }
 
@@ -127,7 +128,7 @@ public class TypeValidatorTest {
     }
 
     @Test
-    public void testAttributeMandatoryDefaulting() {
+    public void testAttributeMandatoryValidation() {
         ApplicationDefinition definition = createDefinition("tracs_document", "dm_document", "attr_name");
         AttributeDefinition attr = definition.types.get(0).attributes.get(0);
         attr.mandatory = null;
@@ -136,8 +137,8 @@ public class TypeValidatorTest {
         when(documentumClient.exists("TYPE", "tracs_document")).thenReturn(false);
 
         List<String> errors = typeValidator.validate(definition);
-        assertTrue(errors.isEmpty());
-        assertFalse(attr.mandatory);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("must have a mandatory flag specified"));
     }
 
     @Test

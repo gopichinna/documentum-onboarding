@@ -40,7 +40,7 @@ public class ApplicationValidatorTest {
 
         List<String> errors = applicationValidator.validate(definition);
         assertEquals(1, errors.size());
-        assertTrue(errors.get(0).contains("Application version cannot be null or empty"));
+        assertTrue(errors.get(0).contains("Schema version cannot be null or empty"));
     }
 
     @Test

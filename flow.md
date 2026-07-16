@@ -28,7 +28,9 @@ sequenceDiagram
     end
 
     Validators-->>Service: Return validation errors
-    Service-->>Controller: Return consolidated response (isValid, errors)
+    Service-->>ClientDoc: Query exists for each defined resource (groups, ACLs, cabinets, folders, picklists, types)
+    ClientDoc-->>Service: Return resource existence status
+    Service-->>Controller: Return consolidated response (valid, plan, errors)
     Controller-->>Client: HTTP 200 (JSON Response)
 ```
 
@@ -51,9 +53,13 @@ sequenceDiagram
 **Class**: ValidationService.java  
 **Method**: `validate(ApplicationDefinition applicationDefinition)`
 
-1. **Initialization**: Starts a execution timer and prepares a list (`allErrors`) to hold any problems found.
+1. **Initialization**: Starts an execution timer and prepares a list (`allErrors`) to hold any problems found.
 2. **Looping Validators**: Sequentially executes every Java validator class that implements the `OnboardingValidator` interface.
    - *Layman Explanation*: It acts like a manager who goes through a checklist of 8 inspectors, asking each inspector in turn to review their specific section of the blueprint.
+3. **Structured Plan Compilation**: If no validation errors are found, it queries the Docbase (via `DfcDocumentumClient`) to determine which resources defined in the input are **missing** (do not yet exist).
+   - Only missing groups, ACLs, cabinets, folders, picklists, and custom types are added to the plan definition.
+   - ACL Rules and onboarding version/application metadata are preserved as-is.
+   - This results in a structured `ApplicationDefinition` plan that can be sent directly to the `/api/v1/apply` endpoint.
 
 ---
 
@@ -61,9 +67,9 @@ sequenceDiagram
 
 Each validator processes its section of the input data:
 
-#### Inspector A: Application Details
+#### Inspector A: Schema Validation
 **Class**: ApplicationValidator.java
-* **What it checks**: Checks that the application metadata contains a valid `version` ("1.0"), name ("TRACS"), and owner ("Records Team").
+* **What it checks**: Checks that the input payload contains a valid schema `version` ("1.0"), application name ("TRACS"), and application owner ("Records Team").
 * **Result for this JSON**: **Passed**.
 
 #### Inspector B: Cabinet Details
@@ -75,8 +81,9 @@ Each validator processes its section of the input data:
 #### Inspector C: Folder Details
 **Class**: FolderValidator.java
 * **What it checks**: Validates folder paths: `/TRACS/Incoming`, `/TRACS/Active`, `/TRACS/Archive`.
-  1. *Rule*: Folders must start with a `/`. (Passed)
+  1. *Rule*: Folder paths must start with a `/`.
   2. *Rule*: Folders must reside within the defined cabinet (`/POC`).
+  3. *Rule*: Checks that no duplicate folder paths are defined in the input list.
 * **Result for this JSON**: **Failed**. Since all three paths start with `/TRACS` instead of `/POC`, the validator flags these errors and stops checking further:
   - `"Folder path '/TRACS/Incoming' must be inside the defined cabinet '/POC'."`
   - `"Folder path '/TRACS/Active' must be inside the defined cabinet '/POC'."`
@@ -113,16 +120,18 @@ Each validator processes its section of the input data:
   2. *Rule*: The supertype `dm_document` must exist in the Documentum system. (`dm_document` is a core type, so this passes).
   3. *Rule*: The custom type itself must not already exist in the Docbase. (Passed).
   4. *Rule*: Attributes (`document_category`, `document_status`, `business_unit`) must be lowercase and underscores only. (Passed).
-  5. *Rule*: If an attribute references a picklist (e.g. `tracs_document_category`), it must be declared in the payload's `picklists` list. (Passed, both picklists exist in the JSON).
+  5. *Rule*: Attributes must have a `mandatory` flag specified as `true` or `false` explicitly.
+  6. *Rule*: Attribute names must be unique within the custom type.
 * **Result for this JSON**: **Passed**.
 
 #### Inspector H: ACL Assignment Rules (ACL Rules)
 **Class**: AclRuleValidator.java
 * **What it checks**: Checks assigning rules `ADMIN_RULE` and `USER_RULE`.
-  1. *Rule*: Group referenced (e.g. `TRACS_ADMIN`) must exist in the input payload. (Passed)
-  2. *Rule*: ACL referenced (e.g. `TRACS_ADMIN_ACL`) must exist in the input payload. (Passed)
-  3. *Rule*: Target Type referenced (e.g. `tracs_document`) must exist in the input payload or be the core `dm_document` type. (Passed)
-  4. *Rule*: The wildcard folder path pattern must start with `/` and resolve to a base path defined under either the cabinet or the folders list.
+  1. *Rule*: No duplicate rule names in input. (Passed)
+  2. *Rule*: Group referenced (e.g. `TRACS_ADMIN`) must exist in the input payload. (Passed)
+  3. *Rule*: ACL referenced (e.g. `TRACS_ADMIN_ACL`) must exist in the input payload. (Passed)
+  4. *Rule*: Target Type referenced (e.g. `tracs_document`) must exist in the input payload or be the core `dm_document` type. (Passed)
+  5. *Rule*: The wildcard folder path pattern must start with `/` and resolve to a base path defined under either the cabinet or the folders list.
      - `USER_RULE` uses folderPattern `/TRACS/Active/*`. The base path is `/TRACS/Active` which is in the input folders list. (Passed)
      - `ADMIN_RULE` uses folderPattern `/TRACS/*`. The base path is `/TRACS`. The cabinet defined is `/POC` and folders are `/TRACS/Incoming`, etc. The path `/TRACS` itself is not declared anywhere as a cabinet or folder. (Failed)
 * **Result for this JSON**: **Failed**. The validator registers the following error:
@@ -135,6 +144,6 @@ Each validator processes its section of the input data:
 
 1. **Consolidation**: The `ValidationService` collects all error strings from the validators.
 2. **Outcome Evaluation**:
-   - Since errors were found, it sets `isValid = false` and clears the onboarding deployment plan (`applyPlan = []`).
+   - Since errors were found, it sets `valid = false` and clears the onboarding plan (`plan = null`).
    - Logs the completed runtime duration and error counts to the console.
 3. **Response Rendering**: The controller serializes the `ValidateResponse` object back to JSON and returns it to the client with an HTTP `200 OK` status.

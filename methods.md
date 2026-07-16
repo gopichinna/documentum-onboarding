@@ -5,7 +5,7 @@ This document describes every method in the Documentum Onboarding Validation pro
 ---
 
 ## 1. Web Controller
-### [ValidateController.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/api/ValidateController.java)
+### [ValidateController.java](/src/main/java/com/tools/documentum/onboarding/api/ValidateController.java)
 
 #### `validate(String jsonInput)`
 * **Description**: The entrance gate for validation requests. It takes the raw JSON text from a POST request, deserializes it into Java objects, and passes it to the `ValidationService`.
@@ -16,30 +16,31 @@ This document describes every method in the Documentum Onboarding Validation pro
 ---
 
 ## 2. Orchestration Service
-### [ValidationService.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/service/ValidationService.java)
+### [ValidationService.java](/src/main/java/com/tools/documentum/onboarding/service/ValidationService.java)
 
 #### `validate(ApplicationDefinition definition)`
-* **Description**: Coordinates the validation. It loops through all registered validators, executes them, collects any errors, and returns a summary report.
+* **Description**: Coordinates the validation and builds the structured plan. It loops through all registered validators, executes them, collects any errors, and if valid, queries the Docbase to construct a structured `plan` (`ApplicationDefinition`) containing only the missing resources.
 * **Validation Rules**:
   * Tracks how long the validation takes.
   * Catches any unexpected crashes in validator classes so the server stays online.
-* **Layman Example**: A lead inspector who walks around a construction site, asks 8 sub-inspectors to check their areas, compiles their notes into a single report, and records how many seconds it took to complete.
+  * Queries `DocumentumClient` to filter out existing groups, ACLs, cabinets, folders, picklists, and types.
+* **Layman Example**: A lead inspector who walks around a construction site, asks 8 sub-inspectors to check their areas, compiles their notes into a single report, and then checks the warehouse to list only the materials that are missing and need to be ordered.
 
 ---
 
 ## 3. Core Validators
 These classes implement the `OnboardingValidator` interface and define a single `validate` method.
 
-### [ApplicationValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/ApplicationValidator.java)
+### [ApplicationValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/ApplicationValidator.java)
 #### `validate(ApplicationDefinition definition)`
-* **What it validates**: Core application information block.
+* **What it validates**: Core application information block and payload schema version.
 * **Rules**:
-  * `version` cannot be null or empty.
+  * `version` represents the JSON schema version and cannot be null or empty.
   * `application` metadata block must be defined.
   * `application.name` and `application.owner` cannot be null or empty.
-* **Layman Example**: Checking that the cover sheet of a project blueprint contains the title, version number, and name of the architect.
+* **Layman Example**: Checking that the cover sheet of a project blueprint contains the title, schema version number, and name of the architect.
 
-### [CabinetValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/CabinetValidator.java)
+### [CabinetValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/CabinetValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Cabinet definitions.
 * **Rules**:
@@ -47,17 +48,18 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * The cabinet must not already exist in the Documentum repository.
 * **Layman Example**: Verifying that a new filing cabinet's name label has only capital letters (no numbers or spaces) and that a cabinet with that label is not already in the room.
 
-### [FolderValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/FolderValidator.java)
+### [FolderValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/FolderValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Folder paths to be created.
 * **Rules**:
   * Folder paths must start with a forward slash (`/`).
   * The paths must reside under the cabinet path (e.g. if the cabinet is `POC`, paths must start with `/POC/`).
   * Path folders must have alphanumeric characters, underscores, hyphens, and ampersands (`_`, `-`, `&`) only.
+  * No duplicate folder paths are allowed in the input list.
   * Folders must not already exist in the Documentum repository.
-* **Layman Example**: Ensuring that directories are named correctly (e.g. `/POC/Incoming`) and do not contain special characters (like `*` or `$`), and that none of those folders already exist.
+* **Layman Example**: Ensuring that directories are named correctly (e.g. `/POC/Incoming`), that you haven't declared `/POC/Incoming` twice in the checklist, and that none of those folders already exist in the records office.
 
-### [GroupValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/GroupValidator.java)
+### [GroupValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/GroupValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Group definitions.
 * **Rules**:
@@ -66,7 +68,7 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * The group must not already exist in the Documentum repository.
 * **Layman Example**: Verifying that group names (like `TRACS_ADMIN`) do not contain hyphens or spaces, that you didn't define `TRACS_ADMIN` twice, and that the group isn't already registered in the system.
 
-### [AclValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/AclValidator.java)
+### [AclValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/AclValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Access Control List (ACL) names.
 * **Rules**:
@@ -75,7 +77,7 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * The ACL must not already exist in the Documentum repository.
 * **Layman Example**: Verifying that access lists (like `TRACS_ADMIN_ACL`) are named correctly, are not duplicates, and do not already exist.
 
-### [PicklistValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/PicklistValidator.java)
+### [PicklistValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/PicklistValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Picklist (lookup table) definitions.
 * **Rules**:
@@ -84,7 +86,7 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * The database tables registered for the picklist must not already exist in Documentum catalog `dm_registered`.
 * **Layman Example**: Checking that you didn't define a category list twice, and that the registration catalog does not already have a table with that name.
 
-### [TypeValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/TypeValidator.java)
+### [TypeValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/TypeValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Custom Documentum Type schemas.
 * **Rules**:
@@ -92,22 +94,27 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * The custom type must not already exist.
   * The `supertype` must exist in the Docbase (e.g. `dm_document` is valid).
   * Attribute names must be lowercase and underscores only (e.g. `document_category`).
-  * If an attribute references a picklist, that picklist name must be declared in the payload input.
-* **Layman Example**: Ensuring that a custom data card is named in lowercase, inherits from a real card type (like `dm_document`), and references lookup drop-down menus that you actually defined in the input payload.
+  * Attribute names must be unique within the same type.
+  * The attribute `mandatory` flag must be explicitly declared as `true` or `false` (cannot be omitted/null).
+* **Layman Example**: Ensuring that a custom data card is named in lowercase, inherits from a real card type (like `dm_document`), has no duplicate attribute slots, and clearly lists whether each field is mandatory (`true` or `false`).
 
-### [AclRuleValidator.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/validator/AclRuleValidator.java)
+### [AclRuleValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/AclRuleValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: ACL assignment rule definitions.
 * **Rules**:
   * Rule names must be alphanumeric and underscores only.
+  * No two rules in the payload can have the same `ruleName`.
   * The referenced group, ACL, and custom type must be defined within the input payload (or target type is `dm_document`).
   * The wildcard folder pattern must start with `/` and its base path (e.g., `/TRACS` for `/TRACS/*`) must either be the cabinet path or be defined in the input folders list.
-* **Layman Example**: Checking that a permission assignment rule references a real folder path (like `/TRACS/Incoming/*`), a group that is defined in the input (like `TRACS_ADMIN`), and an ACL in the input (like `TRACS_ADMIN_ACL`).
+* **Layman Example**: Checking that you didn't name two permission rules the same, and that each rule references a real folder path (like `/TRACS/Incoming/*`), a group that is defined in the input (like `TRACS_ADMIN`), and an ACL in the input (like `TRACS_ADMIN_ACL`).
 
 ---
 
 ## 4. Documentum DFC Database Client
-### [DfcDocumentumClient.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/documentum/DfcDocumentumClient.java)
+### [DfcDocumentumClient.java](/src/main/java/com/tools/documentum/onboarding/documentum/DfcDocumentumClient.java)
+
+#### `init()`
+* **Description**: Initializes the Documentum DFC session manager using username, docbase, and a **decrypted** password retrieved dynamically using DFC's `RegistryPasswordUtils.decrypt(password)`.
 
 #### `exists(String type, String name)`
 * **Description**: Queries the Documentum Docbase using DFC and DQL (Documentum Query Language) to verify whether a specific object exists.
@@ -126,7 +133,7 @@ These classes implement the `OnboardingValidator` interface and define a single 
 ---
 
 ## 5. Utilities
-### [ValidationUtils.java](file:///e:/Professional/Documentum_Onboarding/onboarding/src/main/java/com/tools/documentum/onboarding/util/ValidationUtils.java)
+### [ValidationUtils.java](/src/main/java/com/tools/documentum/onboarding/util/ValidationUtils.java)
 
 #### `isNullOrEmpty(String str)`
 * **Description**: Utility method to check if a text string is either missing (`null`), empty (`""`), or consists only of whitespace (e.g., `"   "`).

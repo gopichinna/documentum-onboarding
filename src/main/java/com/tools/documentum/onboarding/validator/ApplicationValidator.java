@@ -20,8 +20,8 @@ public class ApplicationValidator implements OnboardingValidator {
         List<String> errors = new ArrayList<>();
 
         if (ValidationUtils.isNullOrEmpty(definition.version)) {
-            log.warn("Validation warning: Application version is null or empty.");
-            errors.add("Application version cannot be null or empty.");
+            log.warn("Validation warning: Schema version is null or empty.");
+            errors.add("Schema version cannot be null or empty.");
         }
 
         if (definition.application == null) {

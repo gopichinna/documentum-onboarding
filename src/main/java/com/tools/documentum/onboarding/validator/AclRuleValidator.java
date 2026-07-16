@@ -70,11 +70,17 @@ public class AclRuleValidator implements OnboardingValidator {
         if (definition.cabinet != null && definition.cabinet.name != null) {
             cabinetPrefix = "/" + definition.cabinet.name.trim();
         }
-
+        Set<String> seenRules = new HashSet<>();
         for (ACLRuleDefinition rule : definition.aclRules) {
             if (ValidationUtils.isNullOrEmpty(rule.ruleName)) {
                 log.warn("ACL Rule name is null or empty.");
                 errors.add(String.format(ValidationUtils.ERROR_NULL_OR_EMPTY, "Rule name"));
+                continue;
+            }
+
+            if (!seenRules.add(rule.ruleName.toUpperCase())) {
+                log.warn("Duplicate ACL Rule name found in input: {}", rule.ruleName);
+                errors.add("Duplicate ACL Rule name found in input: " + rule.ruleName);
                 continue;
             }
 

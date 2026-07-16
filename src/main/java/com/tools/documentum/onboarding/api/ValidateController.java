@@ -30,13 +30,13 @@ public class ValidateController {
         try {
             ApplicationDefinition applicationDefinition = objectMapper.readValue(jsonInput, ApplicationDefinition.class);
             ValidateResponse response = validationService.validate(applicationDefinition);
-            log.info("Validation complete. IsValid: {}", response.isValid);
+            log.info("Validation complete. IsValid: {}", response.valid);
             return response;
         } catch (Exception e) {
             log.error("Failed to parse onboarding JSON payload: {}", e.getMessage());
             ValidateResponse response = new ValidateResponse();
-            response.isValid = false;
-            response.applyPlan = Collections.emptyList();
+            response.valid = false;
+            response.plan = null;
             response.errors = List.of("Invalid JSON format: " + e.getMessage());
             return response;
         }

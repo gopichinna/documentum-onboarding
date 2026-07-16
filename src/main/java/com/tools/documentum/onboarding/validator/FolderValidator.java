@@ -9,7 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class FolderValidator implements OnboardingValidator {
@@ -36,6 +38,7 @@ public class FolderValidator implements OnboardingValidator {
         }
         log.debug("Using Cabinet prefix: {}", cabinetPrefix);
 
+        Set<String> seenPaths = new HashSet<>();
         for (FolderDefinition folder : definition.folders) {
             if (ValidationUtils.isNullOrEmpty(folder.path)) {
                 log.warn("Folder path is null or empty.");
@@ -45,6 +48,12 @@ public class FolderValidator implements OnboardingValidator {
 
             log.info("Validating folder: {}", folder.path);
             boolean syntaxOk = true;
+
+            if (!seenPaths.add(folder.path.toLowerCase())) {
+                log.warn("Duplicate folder path found in input: {}", folder.path);
+                errors.add("Duplicate folder path found in input: " + folder.path);
+                syntaxOk = false;
+            }
 
             // Path must start with forward slash
             if (!folder.path.startsWith("/")) {
