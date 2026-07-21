@@ -49,6 +49,13 @@ public class PicklistValidator implements OnboardingValidator {
                 syntaxOk = false;
             }
 
+            // Length check: Picklist name maximum length limit
+            if (!ValidationUtils.isLengthValid(picklist.name, ValidationUtils.MAX_PICKLIST_NAME_LENGTH)) {
+                log.warn("Picklist name '{}' exceeds maximum allowed length of {}.", picklist.name, ValidationUtils.MAX_PICKLIST_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Picklist name", picklist.name, ValidationUtils.MAX_PICKLIST_NAME_LENGTH));
+                syntaxOk = false;
+            }
+
             if (syntaxOk) {
                 try {
                     log.debug("Verifying picklist existence in Docbase: {}", picklist.name);

@@ -57,6 +57,13 @@ public class AclValidator implements OnboardingValidator {
                 syntaxOk = false;
             }
 
+            // Length check: ACL name maximum length limit
+            if (!ValidationUtils.isLengthValid(acl.name, ValidationUtils.MAX_ACL_NAME_LENGTH)) {
+                log.warn("ACL name '{}' exceeds maximum allowed length of {}.", acl.name, ValidationUtils.MAX_ACL_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "ACL name", acl.name, ValidationUtils.MAX_ACL_NAME_LENGTH));
+                syntaxOk = false;
+            }
+
             // Post-validation check: ACL should not exist in Docbase
             if (syntaxOk) {
                 try {

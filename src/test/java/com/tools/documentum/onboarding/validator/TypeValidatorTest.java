@@ -150,4 +150,27 @@ public class TypeValidatorTest {
         assertEquals(1, errors.size());
         assertTrue(errors.get(0).contains("Error verifying supertype existence in Docbase"));
     }
+
+    @Test
+    public void testTypeNameLengthExceeded() {
+        // 43 characters long name (> 32)
+        ApplicationDefinition definition = createDefinition("this_type_name_is_longer_than_32_characters", "dm_document");
+        List<String> errors = typeValidator.validate(definition);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("exceeds maximum allowed length of 32 characters")));
+    }
+
+    @Test
+    public void testAttributeNameLengthExceeded() {
+        ApplicationDefinition definition = createDefinition("tracs_doc", "dm_document");
+        when(documentumClient.exists("TYPE", "dm_document")).thenReturn(true);
+        when(documentumClient.exists("TYPE", "tracs_doc")).thenReturn(false);
+
+        AttributeDefinition attr = new AttributeDefinition();
+        attr.name = "this_attribute_name_is_longer_than_32_characters";
+        attr.mandatory = true;
+        definition.types.get(0).attributes = List.of(attr);
+
+        List<String> errors = typeValidator.validate(definition);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("exceeds maximum allowed length of 32 characters")));
+    }
 }

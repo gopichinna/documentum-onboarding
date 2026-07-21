@@ -123,4 +123,13 @@ public class AclValidatorTest {
         assertTrue(errors.get(0).contains("Error verifying ACL existence in Docbase"));
         assertTrue(errors.get(0).contains("Docbroker connection failed"));
     }
+
+    @Test
+    public void testAclNameLengthExceeded() {
+        // 41 characters long name (> 32)
+        ApplicationDefinition definition = createDefinition("THIS_ACL_NAME_IS_LONGER_THAN_32_CHARACTERS");
+        List<String> errors = aclValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 32 characters"));
+    }
 }

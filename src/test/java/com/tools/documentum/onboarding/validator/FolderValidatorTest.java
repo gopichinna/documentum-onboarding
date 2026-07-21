@@ -137,4 +137,14 @@ public class FolderValidatorTest {
         assertTrue(errors.get(0).contains("Error verifying folder existence in Docbase"));
         assertTrue(errors.get(0).contains("Docbroker error"));
     }
+
+    @Test
+    public void testFolderComponentLengthExceeded() {
+        String longComponent = "a".repeat(256);
+        ApplicationDefinition definition = createDefinition("TRACS", "/TRACS/" + longComponent);
+
+        List<String> errors = folderValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 255 characters"));
+    }
 }

@@ -201,4 +201,20 @@ public class AclRuleValidatorTest {
         assertEquals(1, errors.size());
         assertTrue(errors.get(0).contains("base path '/TRACS/NonExistent' is not defined in the input cabinet or folders"));
     }
+
+    @Test
+    public void testAclRuleNameLengthExceeded() {
+        ApplicationDefinition definition = createBaseDefinition();
+        ACLRuleDefinition rule = new ACLRuleDefinition();
+        rule.ruleName = "THIS_ACL_RULE_NAME_IS_LONGER_THAN_32_CHARACTERS";
+        rule.group = "TRACS_USER";
+        rule.acl = "TRACS_USER_ACL";
+        rule.targetType = "tracs_document";
+        rule.folderPattern = "/TRACS/Active/*";
+        definition.aclRules.add(rule);
+
+        List<String> errors = aclRuleValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 32 characters"));
+    }
 }

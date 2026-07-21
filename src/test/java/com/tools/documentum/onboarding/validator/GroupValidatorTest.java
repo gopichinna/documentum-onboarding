@@ -123,4 +123,13 @@ public class GroupValidatorTest {
         assertTrue(errors.get(0).contains("Error verifying group existence in Docbase"));
         assertTrue(errors.get(0).contains("Docbroker connection failed"));
     }
+
+    @Test
+    public void testGroupNameLengthExceeded() {
+        // 43 characters long name (> 32)
+        ApplicationDefinition definition = createDefinition("THIS_GROUP_NAME_IS_LONGER_THAN_32_CHARACTERS");
+        List<String> errors = groupValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 32 characters"));
+    }
 }

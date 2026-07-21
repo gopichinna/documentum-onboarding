@@ -52,6 +52,13 @@ public class TypeValidator implements OnboardingValidator {
                 syntaxOk = false;
             }
 
+            // Length check: Type name maximum length limit
+            if (!ValidationUtils.isLengthValid(type.name, ValidationUtils.MAX_TYPE_NAME_LENGTH)) {
+                log.warn("Type name '{}' exceeds maximum allowed length of {}.", type.name, ValidationUtils.MAX_TYPE_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Type name", type.name, ValidationUtils.MAX_TYPE_NAME_LENGTH));
+                syntaxOk = false;
+            }
+
             if (!seenTypes.add(type.name.toUpperCase())) {
                 log.warn("Duplicate type name found in input: {}", type.name);
                 errors.add("Duplicate type name found in input: " + type.name);
@@ -111,6 +118,12 @@ public class TypeValidator implements OnboardingValidator {
                     if (!ValidationUtils.matchesPattern(attr.name, ValidationUtils.TYPE_ATTRIBUTE_REGEX)) {
                         log.warn("Attribute name '{}' in type '{}' does not meet naming standards.", attr.name, type.name);
                         errors.add(String.format(ValidationUtils.ERROR_NAMING_STANDARDS, "Attribute name", attr.name + "' in type '" + type.name, "lowercase and underscores only"));
+                    }
+
+                    // Length check: Attribute name maximum length limit
+                    if (!ValidationUtils.isLengthValid(attr.name, ValidationUtils.MAX_ATTRIBUTE_NAME_LENGTH)) {
+                        log.warn("Attribute name '{}' in type '{}' exceeds maximum allowed length of {}.", attr.name, type.name, ValidationUtils.MAX_ATTRIBUTE_NAME_LENGTH);
+                        errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Attribute name", attr.name + "' in type '" + type.name, ValidationUtils.MAX_ATTRIBUTE_NAME_LENGTH));
                     }
 
                     // Validate that mandatory is specified as a true or false value

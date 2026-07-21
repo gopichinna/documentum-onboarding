@@ -35,11 +35,22 @@ public class CabinetValidator implements OnboardingValidator {
             log.warn("Cabinet name is null or empty.");
             errors.add(String.format(ValidationUtils.ERROR_NULL_OR_EMPTY, "Cabinet name"));
         } else {
+            boolean syntaxOk = true;
             // Naming standard: cabinet name should be in caps and allow only alphabets
             if (!ValidationUtils.matchesPattern(cabinetName, ValidationUtils.CABINET_REGEX)) {
                 log.warn("Cabinet name '{}' does not meet naming standards.", cabinetName);
                 errors.add(String.format(ValidationUtils.ERROR_NAMING_STANDARDS, "Cabinet name", cabinetName, "uppercase alphabets only"));
-            } else {
+                syntaxOk = false;
+            }
+
+            // Length check: Cabinet name maximum length limit
+            if (!ValidationUtils.isLengthValid(cabinetName, ValidationUtils.MAX_CABINET_NAME_LENGTH)) {
+                log.warn("Cabinet name '{}' exceeds maximum allowed length of {}.", cabinetName, ValidationUtils.MAX_CABINET_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Cabinet name", cabinetName, ValidationUtils.MAX_CABINET_NAME_LENGTH));
+                syntaxOk = false;
+            }
+
+            if (syntaxOk) {
                 // Post validation check: cabinet should not exist in Docbase
                 try {
                     log.debug("Verifying cabinet existence in Docbase for '/{}'", cabinetName);

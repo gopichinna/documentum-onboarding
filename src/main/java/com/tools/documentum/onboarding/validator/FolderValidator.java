@@ -87,6 +87,11 @@ public class FolderValidator implements OnboardingValidator {
                         errors.add(String.format(ValidationUtils.ERROR_NAMING_STANDARDS, "Folder component", component + "' in path '" + folder.path, "alphanumeric, underscores, hyphens, and ampersands only"));
                         syntaxOk = false;
                     }
+                    if (!ValidationUtils.isLengthValid(component, ValidationUtils.MAX_FOLDER_COMPONENT_LENGTH)) {
+                        log.warn("Folder component '{}' in path '{}' exceeds maximum allowed length of {}.", component, folder.path, ValidationUtils.MAX_FOLDER_COMPONENT_LENGTH);
+                        errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Folder component", component + "' in path '" + folder.path, ValidationUtils.MAX_FOLDER_COMPONENT_LENGTH));
+                        syntaxOk = false;
+                    }
                 }
             }
 

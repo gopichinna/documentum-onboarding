@@ -57,6 +57,13 @@ public class GroupValidator implements OnboardingValidator {
                 syntaxOk = false;
             }
 
+            // Length check: Group name maximum length limit
+            if (!ValidationUtils.isLengthValid(group.name, ValidationUtils.MAX_GROUP_NAME_LENGTH)) {
+                log.warn("Group name '{}' exceeds maximum allowed length of {}.", group.name, ValidationUtils.MAX_GROUP_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Group name", group.name, ValidationUtils.MAX_GROUP_NAME_LENGTH));
+                syntaxOk = false;
+            }
+
             // Post-validation check: group should not exist in Docbase
             if (syntaxOk) {
                 try {

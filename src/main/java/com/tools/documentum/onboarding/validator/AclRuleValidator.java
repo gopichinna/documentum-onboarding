@@ -92,6 +92,12 @@ public class AclRuleValidator implements OnboardingValidator {
                 errors.add(String.format(ValidationUtils.ERROR_NAMING_STANDARDS, "Rule name", rule.ruleName, "alphanumeric and underscores"));
             }
 
+            // Length check: Rule name maximum length limit
+            if (!ValidationUtils.isLengthValid(rule.ruleName, ValidationUtils.MAX_ACL_RULE_NAME_LENGTH)) {
+                log.warn("Rule name '{}' exceeds maximum allowed length of {}.", rule.ruleName, ValidationUtils.MAX_ACL_RULE_NAME_LENGTH);
+                errors.add(String.format(ValidationUtils.ERROR_LENGTH_EXCEEDED, "Rule name", rule.ruleName, ValidationUtils.MAX_ACL_RULE_NAME_LENGTH));
+            }
+
             if (ValidationUtils.isNullOrEmpty(rule.group)) {
                 log.warn("Rule '{}' has null or empty group reference.", rule.ruleName);
                 errors.add(String.format(ValidationUtils.ERROR_NULL_OR_EMPTY, "Rule '" + rule.ruleName + "' group"));

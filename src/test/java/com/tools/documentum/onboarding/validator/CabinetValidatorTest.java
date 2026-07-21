@@ -118,5 +118,16 @@ public class CabinetValidatorTest {
         assertTrue(errors.get(0).contains("Docbroker connection failed"));
         verify(documentumClient, times(1)).exists("CABINET", "/TRACS");
     }
+
+    @Test
+    public void testCabinetNameLengthExceeded() {
+        ApplicationDefinition definition = new ApplicationDefinition();
+        definition.cabinet = new CabinetInfo();
+        definition.cabinet.name = "A".repeat(256);
+
+        List<String> errors = cabinetValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 255 characters"));
+    }
 }
 

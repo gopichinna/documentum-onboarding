@@ -1,13 +1,13 @@
 package com.tools.documentum.onboarding.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+//import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tools.documentum.onboarding.dto.ApplicationDefinition;
 import com.tools.documentum.onboarding.dto.ValidateResponse;
 import com.tools.documentum.onboarding.service.ValidationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,7 +25,7 @@ public class ValidateControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private ValidationService validationService;
 
     @Test
@@ -48,7 +48,8 @@ public class ValidateControllerTest {
 
     @Test
     public void testValidateInvalidJson() throws Exception {
-        String invalidJson = "{\"version\": \"1.0\", \"cabinet\": { name: \"TRACS\""; // Missing closing brackets and quotes
+        String invalidJson = "{\"version\": \"1.0\", \"cabinet\": { name: \"TRACS\""; // Missing closing brackets and
+                                                                                      // quotes
 
         mockMvc.perform(post("/api/v1/validate")
                 .contentType(MediaType.APPLICATION_JSON)

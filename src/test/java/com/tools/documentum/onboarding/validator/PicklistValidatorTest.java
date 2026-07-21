@@ -100,4 +100,13 @@ public class PicklistValidatorTest {
         assertEquals(1, errors.size());
         assertTrue(errors.get(0).contains("Error verifying picklist existence in Docbase"));
     }
+
+    @Test
+    public void testPicklistNameLengthExceeded() {
+        // 46 characters long (> 32)
+        ApplicationDefinition definition = createDefinition("this_picklist_name_is_longer_than_32_characters");
+        List<String> errors = picklistValidator.validate(definition);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("exceeds maximum allowed length of 32 characters"));
+    }
 }

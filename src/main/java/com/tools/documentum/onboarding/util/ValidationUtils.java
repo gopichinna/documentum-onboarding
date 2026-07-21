@@ -20,6 +20,17 @@ public final class ValidationUtils {
     public static final String ERROR_ALREADY_EXISTS = "%s '%s' already exists in the Docbase.";
     public static final String ERROR_NULL_OR_EMPTY = "%s cannot be null or empty.";
     public static final String ERROR_NAMING_STANDARDS = "%s '%s' does not meet naming standards (%s).";
+    public static final String ERROR_LENGTH_EXCEEDED = "%s '%s' exceeds maximum allowed length of %d characters.";
+
+    // Documentum 24.4 Maximum Length Constants
+    public static final int MAX_GROUP_NAME_LENGTH = 32;
+    public static final int MAX_ACL_NAME_LENGTH = 32;
+    public static final int MAX_ACL_RULE_NAME_LENGTH = 32;
+    public static final int MAX_TYPE_NAME_LENGTH = 32;
+    public static final int MAX_ATTRIBUTE_NAME_LENGTH = 32;
+    public static final int MAX_PICKLIST_NAME_LENGTH = 32;
+    public static final int MAX_CABINET_NAME_LENGTH = 255;
+    public static final int MAX_FOLDER_COMPONENT_LENGTH = 255;
 
     private ValidationUtils() {
         // Private constructor to prevent instantiation of utility class
@@ -37,5 +48,12 @@ public final class ValidationUtils {
      */
     public static boolean matchesPattern(String str, String regex) {
         return str != null && str.matches(regex);
+    }
+
+    /**
+     * Checks if a string does not exceed a maximum length limit.
+     */
+    public static boolean isLengthValid(String str, int maxLength) {
+        return str != null && str.length() <= maxLength;
     }
 }
