@@ -45,8 +45,9 @@ These classes implement the `OnboardingValidator` interface and define a single 
 * **What it validates**: Cabinet definitions.
 * **Rules**:
   * Cabinet name must consist of **uppercase alphabets only** (e.g. `POC` or `TRACS`).
+  * Cabinet name must not exceed the maximum allowed length of 255 characters.
   * The cabinet must not already exist in the Documentum repository.
-* **Layman Example**: Verifying that a new filing cabinet's name label has only capital letters (no numbers or spaces) and that a cabinet with that label is not already in the room.
+* **Layman Example**: Verifying that a new filing cabinet's name label has only capital letters (no numbers or spaces) and does not exceed 255 characters, and that a cabinet with that label is not already in the room.
 
 ### [FolderValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/FolderValidator.java)
 #### `validate(ApplicationDefinition definition)`
@@ -55,58 +56,65 @@ These classes implement the `OnboardingValidator` interface and define a single 
   * Folder paths must start with a forward slash (`/`).
   * The paths must reside under the cabinet path (e.g. if the cabinet is `POC`, paths must start with `/POC/`).
   * Path folders must have alphanumeric characters, underscores, hyphens, and ampersands (`_`, `-`, `&`) only.
+  * Each folder component name must not exceed 255 characters.
   * No duplicate folder paths are allowed in the input list.
   * Folders must not already exist in the Documentum repository.
-* **Layman Example**: Ensuring that directories are named correctly (e.g. `/POC/Incoming`), that you haven't declared `/POC/Incoming` twice in the checklist, and that none of those folders already exist in the records office.
+* **Layman Example**: Ensuring that directories are named correctly (e.g. `/POC/Incoming`), that each part (like `Incoming`) is under 255 characters, that you haven't declared `/POC/Incoming` twice in the checklist, and that none of those folders already exist in the records office.
 
 ### [GroupValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/GroupValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Group definitions.
 * **Rules**:
   * Group names must contain only alphabets, numbers, and underscores (`_`). Case insensitive.
+  * Group names must not exceed the maximum allowed length of 32 characters.
   * No two groups in the payload can have the same name.
   * The group must not already exist in the Documentum repository.
-* **Layman Example**: Verifying that group names (like `TRACS_ADMIN`) do not contain hyphens or spaces, that you didn't define `TRACS_ADMIN` twice, and that the group isn't already registered in the system.
+* **Layman Example**: Verifying that group names (like `TRACS_ADMIN`) do not contain hyphens or spaces, do not exceed 32 characters, that you didn't define `TRACS_ADMIN` twice, and that the group isn't already registered in the system.
 
 ### [AclValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/AclValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Access Control List (ACL) names.
 * **Rules**:
   * ACL names must contain only alphabets, numbers, and underscores (`_`).
+  * ACL names must not exceed the maximum allowed length of 32 characters.
   * No two ACLs in the payload can have the same name.
   * The ACL must not already exist in the Documentum repository.
-* **Layman Example**: Verifying that access lists (like `TRACS_ADMIN_ACL`) are named correctly, are not duplicates, and do not already exist.
+* **Layman Example**: Verifying that access lists (like `TRACS_ADMIN_ACL`) are named correctly, do not exceed 32 characters, are not duplicates, and do not already exist.
 
 ### [PicklistValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/PicklistValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Picklist (lookup table) definitions.
 * **Rules**:
   * Picklist names cannot be empty.
+  * Picklist names must not exceed the maximum allowed length of 32 characters.
   * No two picklists in the payload can have the same name.
   * The database tables registered for the picklist must not already exist in Documentum catalog `dm_registered`.
-* **Layman Example**: Checking that you didn't define a category list twice, and that the registration catalog does not already have a table with that name.
+* **Layman Example**: Checking that picklist names (like `tracs_document_category`) are not empty, do not exceed 32 characters, you didn't define a category list twice, and that the registration catalog does not already have a table with that name.
 
 ### [TypeValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/TypeValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: Custom Documentum Type schemas.
 * **Rules**:
   * Custom type name must be lowercase and underscores only (e.g. `tracs_document`).
+  * Custom type name must not exceed the maximum allowed length of 32 characters.
   * The custom type must not already exist.
   * The `supertype` must exist in the Docbase (e.g. `dm_document` is valid).
   * Attribute names must be lowercase and underscores only (e.g. `document_category`).
+  * Attribute names must not exceed the maximum allowed length of 32 characters.
   * Attribute names must be unique within the same type.
   * The attribute `mandatory` flag must be explicitly declared as `true` or `false` (cannot be omitted/null).
-* **Layman Example**: Ensuring that a custom data card is named in lowercase, inherits from a real card type (like `dm_document`), has no duplicate attribute slots, and clearly lists whether each field is mandatory (`true` or `false`).
+* **Layman Example**: Ensuring that a custom data card and its attribute fields are named in lowercase, inherit from a real card type (like `dm_document`), do not exceed 32 characters, have no duplicate attribute slots, and clearly list whether each field is mandatory (`true` or `false`).
 
 ### [AclRuleValidator.java](/src/main/java/com/tools/documentum/onboarding/validator/AclRuleValidator.java)
 #### `validate(ApplicationDefinition definition)`
 * **What it validates**: ACL assignment rule definitions.
 * **Rules**:
   * Rule names must be alphanumeric and underscores only.
+  * Rule names must not exceed the maximum allowed length of 32 characters.
   * No two rules in the payload can have the same `ruleName`.
   * The referenced group, ACL, and custom type must be defined within the input payload (or target type is `dm_document`).
   * The wildcard folder pattern must start with `/` and its base path (e.g., `/TRACS` for `/TRACS/*`) must either be the cabinet path or be defined in the input folders list.
-* **Layman Example**: Checking that you didn't name two permission rules the same, and that each rule references a real folder path (like `/TRACS/Incoming/*`), a group that is defined in the input (like `TRACS_ADMIN`), and an ACL in the input (like `TRACS_ADMIN_ACL`).
+* **Layman Example**: Checking that you didn't name two permission rules the same, that the rule name is under 32 characters, and that each rule references a real folder path (like `/TRACS/Incoming/*`), a group that is defined in the input (like `TRACS_ADMIN`), and an ACL in the input (like `TRACS_ADMIN_ACL`).
 
 ---
 
@@ -142,3 +150,7 @@ These classes implement the `OnboardingValidator` interface and define a single 
 #### `matchesPattern(String str, String regex)`
 * **Description**: Helper to match a text string against a regex naming standard pattern.
 * **Layman Example**: Checking if a phone number or ID matches the exact layout format required (e.g., letters-only or numbers-only).
+
+#### `isLengthValid(String str, int maxLength)`
+* **Description**: Helper to check if a string length does not exceed a specified maximum limit.
+* **Layman Example**: Checking if a word fits on a pre-printed sticker of a certain length limit.

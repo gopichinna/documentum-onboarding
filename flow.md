@@ -74,7 +74,7 @@ Each validator processes its section of the input data:
 
 #### Inspector B: Cabinet Details
 **Class**: CabinetValidator.java
-* **What it checks**: Checks if the cabinet name `POC` consists of uppercase alphabets only. It then queries the Documentum Docbase using DfcDocumentumClient to make sure a cabinet named `/POC` does not already exist.
+* **What it checks**: Checks if the cabinet name `POC` consists of uppercase alphabets only and does not exceed the maximum allowed length of 255 characters. It then queries the Documentum Docbase using DfcDocumentumClient to make sure a cabinet named `/POC` does not already exist.
 * **Result for this JSON**: If `/POC` already exists in the Documentum repository, it fails and logs:
   `"Cabinet 'POC' already exists in the Docbase."`
 
@@ -83,7 +83,9 @@ Each validator processes its section of the input data:
 * **What it checks**: Validates folder paths: `/TRACS/Incoming`, `/TRACS/Active`, `/TRACS/Archive`.
   1. *Rule*: Folder paths must start with a `/`.
   2. *Rule*: Folders must reside within the defined cabinet (`/POC`).
-  3. *Rule*: Checks that no duplicate folder paths are defined in the input list.
+  3. *Rule*: Path folder components must have alphanumeric characters, underscores, hyphens, and ampersands (`_`, `-`, `&`) only.
+  4. *Rule*: Each folder component must not exceed 255 characters.
+  5. *Rule*: Checks that no duplicate folder paths are defined in the input list.
 * **Result for this JSON**: **Failed**. Since all three paths start with `/TRACS` instead of `/POC`, the validator flags these errors and stops checking further:
   - `"Folder path '/TRACS/Incoming' must be inside the defined cabinet '/POC'."`
   - `"Folder path '/TRACS/Active' must be inside the defined cabinet '/POC'."`
@@ -94,7 +96,8 @@ Each validator processes its section of the input data:
 * **What it checks**: Validates groups `TRACS_ADMIN` and `TRACS_USER`.
   1. *Rule*: No duplicate group names in the payload. (Passed)
   2. *Rule*: Group names must contain only alphanumeric characters and underscores. (Passed)
-  3. *Rule*: Queries the Docbase to verify that they do not already exist. (Passed, assuming they are new).
+  3. *Rule*: Group names must not exceed the maximum allowed length of 32 characters. (Passed)
+  4. *Rule*: Queries the Docbase to verify that they do not already exist. (Passed, assuming they are new).
 * **Result for this JSON**: **Passed**.
 
 #### Inspector E: Access Control Lists (ACLs)
@@ -102,7 +105,8 @@ Each validator processes its section of the input data:
 * **What it checks**: Validates ACLs `TRACS_ADMIN_ACL` and `TRACS_USER_ACL`.
   1. *Rule*: No duplicates. (Passed)
   2. *Rule*: ACL names must be alphanumeric/underscores. (Passed)
-  3. *Rule*: Queries Docbase to make sure they do not already exist.
+  3. *Rule*: ACL names must not exceed the maximum allowed length of 32 characters. (Passed)
+  4. *Rule*: Queries Docbase to make sure they do not already exist.
 * **Result for this JSON**: **Passed**.
 
 #### Inspector F: Documentum Picklists
@@ -110,28 +114,33 @@ Each validator processes its section of the input data:
 * **What it checks**: Validates picklists `tracs_document_category` and `tracs_document_status`.
   1. *Rule*: Picklist name is not null/empty. (Passed)
   2. *Rule*: No duplicates in input. (Passed)
-  3. *Rule*: Queries the Documentum system table (`dm_registered`) to ensure no database table with this name already exists.
+  3. *Rule*: Picklist names must not exceed the maximum allowed length of 32 characters. (Passed)
+  4. *Rule*: Queries the Documentum system table (`dm_registered`) to ensure no database table with this name already exists.
 * **Result for this JSON**: **Passed**.
 
 #### Inspector G: Custom Types & Attributes
 **Class**: TypeValidator.java
 * **What it checks**: Validates the type definition `tracs_document`.
   1. *Rule*: Custom type name must be lowercase and underscores only. (`tracs_document` passes).
-  2. *Rule*: The supertype `dm_document` must exist in the Documentum system. (`dm_document` is a core type, so this passes).
-  3. *Rule*: The custom type itself must not already exist in the Docbase. (Passed).
-  4. *Rule*: Attributes (`document_category`, `document_status`, `business_unit`) must be lowercase and underscores only. (Passed).
-  5. *Rule*: Attributes must have a `mandatory` flag specified as `true` or `false` explicitly.
-  6. *Rule*: Attribute names must be unique within the custom type.
+  2. *Rule*: Custom type name must not exceed the maximum allowed length of 32 characters. (Passed)
+  3. *Rule*: The supertype `dm_document` must exist in the Documentum system. (`dm_document` is a core type, so this passes).
+  4. *Rule*: The custom type itself must not already exist in the Docbase. (Passed).
+  5. *Rule*: Attributes (`document_category`, `document_status`, `business_unit`) must be lowercase and underscores only. (Passed).
+  6. *Rule*: Attribute names must not exceed the maximum allowed length of 32 characters. (Passed)
+  7. *Rule*: Attributes must have a `mandatory` flag specified as `true` or `false` explicitly.
+  8. *Rule*: Attribute names must be unique within the custom type.
 * **Result for this JSON**: **Passed**.
 
 #### Inspector H: ACL Assignment Rules (ACL Rules)
 **Class**: AclRuleValidator.java
 * **What it checks**: Checks assigning rules `ADMIN_RULE` and `USER_RULE`.
   1. *Rule*: No duplicate rule names in input. (Passed)
-  2. *Rule*: Group referenced (e.g. `TRACS_ADMIN`) must exist in the input payload. (Passed)
-  3. *Rule*: ACL referenced (e.g. `TRACS_ADMIN_ACL`) must exist in the input payload. (Passed)
-  4. *Rule*: Target Type referenced (e.g. `tracs_document`) must exist in the input payload or be the core `dm_document` type. (Passed)
-  5. *Rule*: The wildcard folder path pattern must start with `/` and resolve to a base path defined under either the cabinet or the folders list.
+  2. *Rule*: Rule names must be alphanumeric and underscores only. (Passed)
+  3. *Rule*: Rule names must not exceed the maximum allowed length of 32 characters. (Passed)
+  4. *Rule*: Group referenced (e.g. `TRACS_ADMIN`) must exist in the input payload. (Passed)
+  5. *Rule*: ACL referenced (e.g. `TRACS_ADMIN_ACL`) must exist in the input payload. (Passed)
+  6. *Rule*: Target Type referenced (e.g. `tracs_document`) must exist in the input payload or be the core `dm_document` type. (Passed)
+  7. *Rule*: The wildcard folder path pattern must start with `/` and resolve to a base path defined under either the cabinet or the folders list.
      - `USER_RULE` uses folderPattern `/TRACS/Active/*`. The base path is `/TRACS/Active` which is in the input folders list. (Passed)
      - `ADMIN_RULE` uses folderPattern `/TRACS/*`. The base path is `/TRACS`. The cabinet defined is `/POC` and folders are `/TRACS/Incoming`, etc. The path `/TRACS` itself is not declared anywhere as a cabinet or folder. (Failed)
 * **Result for this JSON**: **Failed**. The validator registers the following error:
