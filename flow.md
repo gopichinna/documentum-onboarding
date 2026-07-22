@@ -156,3 +156,94 @@ Each validator processes its section of the input data:
    - Since errors were found, it sets `valid = false` and clears the onboarding plan (`plan = null`).
    - Logs the completed runtime duration and error counts to the console.
 3. **Response Rendering**: The controller serializes the `ValidateResponse` object back to JSON and returns it to the client with an HTTP `200 OK` status.
+
+---
+
+# Execution Flow for Onboarding Apply
+
+This section traces the sequence of classes and transactions executed when a client sends an onboarding plan to the `/api/v1/apply` API.
+
+## High-Level Visual Apply Flow
+```mermaid
+sequenceDiagram
+    participant Client as REST Client
+    participant Controller as ApplyController / ApplyService
+    participant ClientDoc as DfcDocumentumClient
+    participant Handlers as Apply Handlers (Order 1-6)
+    participant Docbase as Documentum Repository
+
+    Client->>Controller: POST /api/v1/apply (JSON Plan)
+    Controller->>Controller: Run ValidationService.validate()
+    alt Validation Fails
+        Controller-->>Client: Return status: FAILED (with errors)
+    else Validation Passes
+        Controller->>ClientDoc: beginTransaction()
+        Note over Controller, ClientDoc: SessionManager Transaction Starts
+        
+        rect rgb(240, 255, 240)
+            note right of Controller: Phase 1: Core Metadata (Order < 5)
+            Controller->>Handlers: apply(definition) (Order 1 to 4)
+            Handlers->>ClientDoc: exists(type, name)
+            ClientDoc-->>Handlers: Exists check status
+            alt Object does NOT exist
+                Handlers->>ClientDoc: createCabinet() / createFolder() / createGroup() / createAcl()
+                ClientDoc->>Docbase: save()
+            else Object already exists
+                Note over Handlers: Skip creation (Idempotent)
+            end
+        end
+
+        alt Core Phase Succeeds
+            Controller->>ClientDoc: commitTransaction()
+            Note over Controller, ClientDoc: Core modifications saved
+            
+            rect rgb(255, 250, 240)
+                note right of Controller: Phase 2: Schema (Order >= 5)
+                Controller->>Handlers: apply(definition) (Order 5 and 6)
+                Handlers->>ClientDoc: exists(type, name)
+                ClientDoc-->>Handlers: Exists check status
+                alt Schema does NOT exist
+                    Handlers->>ClientDoc: createPicklist() / createType()
+                    ClientDoc->>Docbase: DQL schema execution (REGISTER / CREATE TYPE)
+                else Schema already exists
+                    Note over Handlers: Skip creation (Idempotent)
+                end
+            end
+            
+            Controller-->>Client: Return status: SUCCESS
+            
+        else Core Phase Fails (Throws Exception)
+            Controller->>ClientDoc: rollbackTransaction()
+            Note over Controller, ClientDoc: Aborts changes made in Phase 1
+            Controller-->>Client: Return status: FAILED (with error message)
+        end
+    end
+```
+
+## Step-by-Step Apply Stages
+
+### Stage 1: Validation Gateway
+Before performing any structural writes, the payload is validated using the `ValidationService`. If validation errors exist, the flow aborts immediately and returns a status of `"FAILED"` alongside the errors.
+
+### Stage 2: Transactional Core Phase (Order 1 to 4)
+The service starts a transaction context using DFC's `IDfSessionManager.beginTransaction()`. The following handlers are executed sequentially:
+1. **GroupHandler** (`Order(1)`): Creates custom groups (`dm_group`).
+2. **ACLHandler** (`Order(2)`): Creates custom permission lists (`dm_acl`).
+3. **CabinetHandler** (`Order(3)`): Creates the base cabinet (`dm_cabinet`).
+4. **FolderHandler** (`Order(4)`): Creates the directory hierarchy recursively (`dm_folder`).
+
+* **Idempotency Check**: Each handler verifies whether the resource already exists in the repository using the `exists(...)` query before invoking creation. If it exists, it is skipped.
+* **Transactional Security**: If any handler in this stage throws an exception, the entire transaction is rolled back, preventing half-onboarded database catalog states.
+
+### Stage 3: Structural Schema Phase (Order 5 and 6)
+Once Phase 2 succeeds, the core changes are committed via `commitTransaction()`. The service then executes non-transactional handlers:
+5. **PicklistHandler** (`Order(5)`): 
+   - Compiles database table creation: `CREATE TABLE IF NOT EXISTS <name> ...` to prevent transaction-invalidating RDBMS exceptions.
+   - Registers table: `REGISTER TABLE dm_dbo.<name> ...` using DQL.
+   - Gives full permissions: `UPDATE dm_registered OBJECTS SET owner_table_permit = 15, SET group_table_permit = 15, SET world_table_permit = 15 WHERE object_name = '<name>'`
+   - Populates values via SQL.
+6. **TypeHandler** (`Order(6)`):
+   - Generates and executes a DQL `CREATE TYPE` statement matching DTO attribute mappings.
+
+*Note: These steps are excluded from DFC transactions because Documentum prohibits running Data Dictionary modifications (which commit RDBMS structures) inside an explicit open transaction.*
+

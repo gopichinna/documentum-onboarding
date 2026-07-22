@@ -154,3 +154,69 @@ These classes implement the `OnboardingValidator` interface and define a single 
 #### `isLengthValid(String str, int maxLength)`
 * **Description**: Helper to check if a string length does not exceed a specified maximum limit.
 * **Layman Example**: Checking if a word fits on a pre-printed sticker of a certain length limit.
+
+---
+
+## 6. Apply Orchestration Service
+### [ApplyService.java](/src/main/java/com/tools/documentum/onboarding/service/ApplyService.java)
+
+#### `apply(ApplicationDefinition definition)`
+* **Description**: Orchestrates the sequential creation of all onboarded repository resources. It splits execution into a transactional core phase (Order < 5) and a non-transactional structural phase (Order >= 5) to comply with Documentum constraints.
+* **Rules**:
+  - Automatically runs `ValidationService.validate` on the payload first; aborts and fails if invalid.
+  - Wraps the core handlers inside a single transaction and executes a rollback if any of those handlers fail.
+* **Layman Example**: A project developer who orders the builders to construct the frame, walls, and roof (Phase 1) inside a secure contract. Once the core house is successfully built and inspected, they separately bring in the utility companies to hook up electricity and gas (Phase 2), which cannot be rolled back under the same contract.
+
+---
+
+## 7. Apply Handlers
+These classes implement the `ApplyHandler` interface, are ordered using Spring `@Order` annotations, and execute the actual resource creation.
+
+### [GroupHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/GroupHandler.java) (`Order 1`)
+* **Role**: Checks if a group name exists in the Docbase; if not, triggers the creation of the custom `dm_group`.
+
+### [ACLHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/ACLHandler.java) (`Order 2`)
+* **Role**: Checks if an ACL exists; if not, triggers the creation of the custom `dm_acl`.
+
+### [CabinetHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/CabinetHandler.java) (`Order 3`)
+* **Role**: Checks if the cabinet path exists; if not, triggers the creation of the `dm_cabinet` object.
+
+### [FolderHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/FolderHandler.java) (`Order 4`)
+* **Role**: Iterates through paths and checks if the folders exist; if not, creates the custom folder nodes under their respective parent path.
+
+### [PicklistHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/PicklistHandler.java) (`Order 5`)
+* **Role**: Checks if a picklist exists in `dm_registered`; if not, triggers table registration and populates the RDBMS lookup rows.
+
+### [TypeHandler.java](/src/main/java/com/tools/documentum/onboarding/handler/TypeHandler.java) (`Order 6`)
+* **Role**: Checks if a custom type exists in `dm_type`; if not, triggers custom metadata type definition.
+
+---
+
+## 8. Documentum DFC Database Client Additions
+### [DfcDocumentumClient.java](/src/main/java/com/tools/documentum/onboarding/documentum/DfcDocumentumClient.java)
+
+#### `beginTransaction()`, `commitTransaction()`, `rollbackTransaction()`
+* **Description**: Lifecycle methods that direct DFC's thread-safe `sessionManager` to start, commit, or abort the current database transaction block.
+
+#### `createCabinet(String name)`
+* **Description**: Instantiates a DFC object of type `dm_cabinet` (cast to `IDfFolder`), sets its object name, and calls `save()`.
+
+#### `createFolder(String path)`
+* **Description**: Parses a folder path, retrieves its parent folder using `getFolderByPath(...)`, instantiates a `dm_folder` object, links it to its parent via `.link(...)`, and calls `save()`.
+
+#### `createGroup(String name, String description)`
+* **Description**: Instantiates an `IDfGroup` object, sets its `group_name` and `description`, and calls `save()`.
+
+#### `createAcl(String name, String description)`
+* **Description**: Instantiates an `IDfACL` object, sets its `object_name` and `description`, and calls `save()`.
+
+#### `createPicklist(String name, List<PicklistValue> values)`
+* **Description**: 
+  1. Creates the physical database table using SQL DDL `CREATE TABLE IF NOT EXISTS ...` via DQL administration commands.
+  2. Registers the table in Documentum utilizing DQL `REGISTER TABLE dm_dbo.<name> (value_code char(255), display_value char(255))`.
+  3. Updates registered table permissions using DQL `UPDATE dm_registered OBJECTS SET owner_table_permit = 15, SET group_table_permit = 15, SET world_table_permit = 15 WHERE object_name = '<name>'`.
+  4. Inserts all picklist value rows into the table via SQL INSERT statements.
+
+#### `createType(TypeDefinition type)`
+* **Description**: Maps Java attributes to DQL database types, constructs a DQL `CREATE TYPE` statement, and executes it to register the custom schema type in Documentum.
+
