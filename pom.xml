@@ -113,6 +113,17 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<jvmArguments>
+						--add-opens=java.base/java.lang=ALL-UNNAMED
+						--add-opens=java.base/java.lang.invoke=ALL-UNNAMED
+						--add-exports=java.base/sun.security.provider=ALL-UNNAMED
+						--add-exports=java.base/sun.security.pkcs=ALL-UNNAMED
+						--add-exports=java.base/sun.security.x509=ALL-UNNAMED
+						--add-exports=java.base/sun.security.util=ALL-UNNAMED
+						--add-exports=java.base/sun.security.tools.keytool=ALL-UNNAMED
+					</jvmArguments>
+				</configuration>
 			</plugin>
 
 			<plugin>
